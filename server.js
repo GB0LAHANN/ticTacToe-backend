@@ -78,16 +78,21 @@ function broadcastState(room) {
   io.to(room.name).emit('game-state', data);
 }
 
+
 function resetRound(room, nextRound = false) {
   room.board = emptyBoard();
   room.roundFinished = false;
   room.winner = null;
   room.timeUp = false;
+
   if (nextRound) {
     room.roundNumber += 1;
-    room.turn = 'X';
+
+    // Alternate the starting player every round
+    room.turn = room.roundNumber % 2 === 0 ? 'O' : 'X';
   }
 }
+
 
 io.on('connection', (socket) => {
   console.log(`Connected: ${socket.id}`);
