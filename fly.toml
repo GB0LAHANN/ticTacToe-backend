@@ -1,0 +1,39 @@
+# Update `app` to match the exact app name you create on Fly.io
+app = "ticify-backend"
+primary_region = "fra"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  NODE_ENV = "production"
+  PORT = "3000"
+  CLIENT_ORIGIN = "https://ticify.netlify.app"
+
+[http_service]
+  internal_port = 3000
+  force_https = true
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  # Set to 1 if you want the server always warm so empty rooms never reset
+  min_machines_running = 0
+
+  # Use "connections" (not "requests") so Fly Proxy tracks active Socket.IO WebSockets
+  [http_service.concurrency]
+    type = "connections"
+    soft_limit = 200
+    hard_limit = 250
+
+  [[http_service.checks]]
+    grace_period = "10s"
+    interval = "30s"
+    method = "GET"
+    timeout = "5s"
+    path = "/health"
+
+# NOTE: Because game rooms live in memory (Map), run only 1 Machine
+# (e.g. `fly deploy --ha=false` or scale to 1 machine in the Fly.io dashboard).
+[[vm]]
+  memory = "256mb"
+  cpu_kind = "shared"
+  cpus = 1

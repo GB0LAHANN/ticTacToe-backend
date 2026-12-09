@@ -4,8 +4,28 @@ const { Server } = require('socket.io');
 
 const app = express();
 const server = http.createServer(app);
+
+const parsedOrigins = (process.env.CLIENT_ORIGIN || '')
+  .split(',')
+  .map((origin) => origin.trim().replace(/\/+$/, ''))
+  .filter(Boolean);
+
+const allowedOrigins =
+  parsedOrigins.length === 0 || parsedOrigins.includes('*')
+    ? '*'
+    : parsedOrigins.length === 1
+      ? parsedOrigins[0]
+      : parsedOrigins;
+
 const io = new Server(server, {
-  cors: { origin: '*' } // tighten for production
+  cors: {
+    origin: allowedOrigins,
+    methods: ['GET', 'POST'],
+  },
+});
+
+app.get('/health', (_req, res) => {
+  res.status(200).json({ status: 'ok' });
 });
 
 const PORT = process.env.PORT || 3000;
