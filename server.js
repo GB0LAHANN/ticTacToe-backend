@@ -5,26 +5,64 @@ const { Server } = require('socket.io');
 const app = express();
 const server = http.createServer(app);
 
+function normalizeOrigin(value) {
+  return value.trim().replace(/\/+$/, '').toLowerCase();
+}
+
 const parsedOrigins = (process.env.CLIENT_ORIGIN || '')
   .split(',')
-  .map((origin) => origin.trim().replace(/\/+$/, ''))
+  .map(normalizeOrigin)
   .filter(Boolean);
 
-const allowedOrigins =
-  parsedOrigins.length === 0 || parsedOrigins.includes('*')
-    ? '*'
-    : parsedOrigins.length === 1
-      ? parsedOrigins[0]
-      : parsedOrigins;
+const allowAllOrigins =
+  parsedOrigins.length === 0 || parsedOrigins.includes('*');
+
+function checkCorsOrigin(requestOrigin, callback) {
+  // Allow non-browser requests (e.g., Fly.io health checks, curl) or wildcard mode
+  if (!requestOrigin || allowAllOrigins) {
+    callback(null, true);
+    return;
+  }
+
+  if (parsedOrigins.includes(normalizeOrigin(requestOrigin))) {
+    callback(null, true);
+    return;
+  }
+
+  console.warn(
+    `[CORS] Blocked origin "${requestOrigin}". Allowed: ${parsedOrigins.join(', ')}`
+  );
+  callback(new Error('Not allowed by CORS'));
+}
+
+// Apply CORS headers to Express HTTP routes (such as /health) as well
+app.use((req, res, next) => {
+  const origin = req.headers.origin;
+  if (allowAllOrigins) {
+    res.setHeader('Access-Control-Allow-Origin', '*');
+  } else if (origin && parsedOrigins.includes(normalizeOrigin(origin))) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Vary', 'Origin');
+  }
+
+  res.setHeader('Access-Control-Allow-Methods', 'GET,POST,OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+
+  if (req.method === 'OPTIONS') {
+    res.status(204).end();
+    return;
+  }
+  next();
+});
 
 const io = new Server(server, {
   cors: {
-    origin: allowedOrigins,
+    origin: checkCorsOrigin,
     methods: ['GET', 'POST'],
   },
 });
 
-app.get('/health', (_req, res) => {
+app.get(['/', '/health'], (_req, res) => {
   res.status(200).json({ status: 'ok' });
 });
 
@@ -267,5 +305,6 @@ io.on('connection', (socket) => {
 });
 
 server.listen(PORT, '0.0.0.0', () => {
-  console.log(`Server running on port ${PORT}`);
+  const corsSummary = allowAllOrigins ? '*' : parsedOrigins.join(', ');
+  console.log(`Server running on port ${PORT} (CORS allowed origins: ${corsSummary})`);
 });
