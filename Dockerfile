@@ -3,7 +3,7 @@ FROM node:22-alpine
 WORKDIR /app
 
 ENV NODE_ENV=production
-ENV PORT=3000
+ENV PORT=8080
 
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev && npm cache clean --force
@@ -12,6 +12,6 @@ COPY --chown=node:node . .
 
 USER node
 
-EXPOSE 3000
+EXPOSE 8080
 
 CMD ["node", "server.js"]

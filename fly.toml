@@ -1,19 +1,12 @@
-# fly.toml app configuration file generated for tic-tac-toe-backend-ma0zjw on 2026-12-09T13:06:57Z
-#
-# See https://docs.fly.io/reference/configuration for information about how to use this file.
-#
-
-app = 'tic-tac-toe-backend-ma0zjw'
-primary_region = 'iad'
+app = ""
+primary_region = ""
 
 [build]
-  dockerfile = 'Dockerfile'
-
+  dockerfile = "Dockerfile"
 [env]
-  CLIENT_ORIGIN = 'https://ticify.netlify.app'
-  NODE_ENV = 'production'
-  PORT = '3000'
-
+  NODE_ENV = "production"
+  PORT = "8080"
+  CLIENT_ORIGIN = "https://xandogames.netlify.app/"
 [http_service]
   internal_port = 8080
   force_https = true
