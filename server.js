@@ -66,7 +66,8 @@ app.get(['/', '/health'], (_req, res) => {
   res.status(200).json({ status: 'ok' });
 });
 
-const PORT = process.env.PORT || 3000;
+const DEFAULT_PORT = process.env.FLY_APP_NAME ? 8080 : 3000;
+const PORT = Number(process.env.PORT) || DEFAULT_PORT;
 const WIN_SCORE = 3;
 
 const emptyBoard = () => Array(9).fill("");
